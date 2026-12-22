@@ -18,8 +18,9 @@ jobs:
             cp "$INDEX_FILE" app/src/main/assets/index.html
           fi
           ls -lh app/src/main/assets/
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <manifest xmlns:android="http://android.com">
+          SCHEMA="http://android.com"
+          cat << EOF > app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="$SCHEMA">
               <application
                   android:allowBackup="true"
                   android:label="City Rush"
@@ -86,4 +87,3 @@ jobs:
         with:
           name: CityRush-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-
