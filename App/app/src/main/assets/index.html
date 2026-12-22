@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101a2d">
+<meta name="description" content="Dodge traffic, collect coins, unlock rides and upgrade your City Rush car.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>City Rush — Original Arcade Game</title>
+<style>
+:root{color-scheme:dark;--ink:#f5f7ff;--muted:#aebbd2;--cyan:#54e6e2;--gold:#ffd166}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a2d;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);touch-action:none}
+#wrap{height:100%;display:flex;align-items:center;justify-content:center;padding:10px}
+#game{position:relative;width:min(100vw - 20px, min(56.25vh,430px));height:min(100vh - 20px, min(177.78vw,765px));max-height:900px;overflow:hidden;border-radius:24px;background:#15243b;box-shadow:0 18px 70px #0009;border:1px solid #ffffff22}
+canvas{width:100%;height:100%;display:block}
+.hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;gap:8px}
+.pill{background:#0b1424c9;border:1px solid #ffffff24;border-radius:14px;padding:8px 12px;font-weight:800;font-size:14px;backdrop-filter:blur(8px);box-shadow:0 4px 14px #0003}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(#08132166,#081321c9);text-align:center}
+.panel{width:100%;max-width:310px;background:#101d31ed;border:1px solid #ffffff24;border-radius:24px;padding:24px 20px;box-shadow:0 18px 45px #0007}
+h1{font-size:34px;line-height:1;margin:0 0 9px;letter-spacing:-1.5px}
+.sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 18px}
+button{border:0;border-radius:15px;padding:14px 18px;width:100%;font-weight:900;font-size:16px;color:#09202b;background:linear-gradient(135deg,#69f0e7,#ffd166);box-shadow:0 7px 0 #1a8588;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 4px 0 #1a8588}
+.small{font-size:11px;color:#8fa2bf;margin-top:14px}
+#controls{position:absolute;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;pointer-events:none}
+.ctrl{pointer-events:auto;width:68px;height:58px;border-radius:18px;background:#0b1424aa;border:1px solid #ffffff44;color:white;font-size:25px;font-weight:900;box-shadow:none;padding:0;backdrop-filter:blur(6px)}
+#toast{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-weight:900;background:#101d31dd;padding:8px 14px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+
+#garage{display:none;position:absolute;inset:0;background:#0b1424ed;padding:20px;overflow:auto}
+.garageTop{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.garageGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.carCard{background:#1b2b43;border:1px solid #ffffff22;border-radius:16px;padding:12px;text-align:center}
+.carPreview{height:48px;display:flex;align-items:center;justify-content:center;font-size:34px}
+.carCard button{margin-top:8px;padding:10px;font-size:13px;box-shadow:none}
+.carCard button:disabled{opacity:.5;background:#66758a;color:#dce5f2}
+.menuButtons{display:flex;gap:8px;margin-top:10px}
+.menuButtons button{flex:1}
+.adSlot{margin-top:12px;border:1px dashed #7c91ae88;border-radius:12px;padding:9px;color:#9aabc2;font-size:11px}
+#shopBtn{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:auto;padding:10px 16px;font-size:13px;box-shadow:none;background:#ffd166;color:#273044}
+</style>
+</head>
+<body>
+<div id="wrap"><main id="game">
+<canvas id="c" width="420" height="747" aria-label="City Rush game"></canvas>
+<div class="hud"><div class="pill">⭐ <span id="score">0</span></div><div class="pill">🪙 <span id="coins">0</span></div><div class="pill">BEST <span id="best">0</span></div></div>
+<div id="toast">+1 coin!</div>
+<div id="controls"><button class="ctrl" id="left" aria-label="Move left">◀</button><button class="ctrl" id="right" aria-label="Move right">▶</button></div><button id="shopBtn">🚗 GARAGE</button><div id="garage"><div class="garageTop"><h2 style="margin:0">🚘 Garage</h2><button id="closeGarage" style="width:auto;padding:9px 14px;box-shadow:none">CLOSE</button></div><p class="sub">Spend the coins you collect to unlock new rides.</p><p style="font-weight:800">Your coins: 🪙 <span id="garageCoins">0</span></p><h3 style="margin:18px 0 8px">🚘 Vehicles</h3><div class="garageGrid" id="garageGrid"></div><h3 style="margin:20px 0 8px">🛠️ Upgrades</h3><div class="garageGrid" id="upgradeGrid"></div><div class="adSlot">AD SPACE — Optional rewarded-ad placement. Ads are not active in this version.</div></div>
+<div id="overlay"><div class="panel"><div style="font-size:44px;margin-bottom:8px">🏙️🚕</div><h1 id="heading">CITY RUSH</h1><p class="sub" id="message">Dodge the traffic, grab coins and see how long you can survive. Three lanes. One big city rush!</p><button id="start">PLAY NOW</button><div class="menuButtons"><button id="menuGarage" style="background:#ffd166;box-shadow:none">🚗 GARAGE</button></div><div class="adSlot">AD SPACE — Reserved for optional, non-intrusive ads later.</div><div class="small">Original mini-game • Ads currently disabled</div></div></div>
+</main></div>
+<script>
+(()=>{
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let running=false,score=0,coins=Number(localStorage.getItem('cr_coins')||0),best=Number(localStorage.getItem('cr_best')||0),lane=1,playerY=610,objects=[],spawn=0,speed=4,frame=0,last=0,raf=0;
+const rides=[
+ {name:'Starter Taxi',emoji:'🚕',cost:0,color:'#22c9c3'},
+ {name:'Sky Blue',emoji:'🚙',cost:35,color:'#55aaff'},
+ {name:'Sunset Sport',emoji:'🏎️',cost:80,color:'#ff8a5b'},
+ {name:'Neon Racer',emoji:'🚘',cost:150,color:'#b28cff'},
+ {name:'Golden Cruiser',emoji:'🚖',cost:250,color:'#ffd166'}
+];
+let selectedRide=Number(localStorage.getItem('cr_ride')||0),unlocked=JSON.parse(localStorage.getItem('cr_unlocked')||'[0]');
+let upgrades=JSON.parse(localStorage.getItem('cr_upgrades')||'{"engine":0,"handling":0,"bonus":0}');
+const upgradeInfo=[
+ {id:'engine',name:'Engine',emoji:'⚡',base:45,desc:'Earn more score per run.'},
+ {id:'handling',name:'Handling',emoji:'🛞',base:55,desc:'A little more room to dodge traffic.'},
+ {id:'bonus',name:'Coin Magnet',emoji:'🧲',base:65,desc:'Collect extra coins from each coin pickup.'}
+];
+$('best').textContent=best;
+const lanes=[105,210,315];
+function rounded(x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawCar(x,y,color,player=false){
+  ctx.save();ctx.translate(x,y);
+  // shadow
+  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(0,22,25,12,0,0,Math.PI*2);ctx.fill();
+  rounded(-20,-34,40,68,11,color);
+  rounded(-14,-24,28,21,6,player?'#c9fff7':'#dcecff');
+  rounded(-14,5,28,18,5,player?'#1b8d91':'#24364f');
+  ctx.fillStyle='#ffe8a3';ctx.fillRect(-16,-31,8,4);ctx.fillRect(8,-31,8,4);
+  ctx.fillStyle='#ff5265';ctx.fillRect(-16,27,8,4);ctx.fillRect(8,27,8,4);
+  ctx.fillStyle='#101522';ctx.fillRect(-23,-22,5,15);ctx.fillRect(18,-22,5,15);ctx.fillRect(-23,15,5,15);ctx.fillRect(18,15,5,15);
+  if(player){ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText('YOU',0,1)}
+  ctx.restore();
+}
+function drawCoin(x,y){
+ ctx.save();ctx.translate(x,y);ctx.fillStyle='#ffd166';ctx.beginPath();ctx.ellipse(0,0,11,15,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff0a8';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#a76a17';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('$',0,5);ctx.restore();
+}
+function background(){
+ const g=ctx.createLinearGradient(0,0,0,747);g.addColorStop(0,'#1d3854');g.addColorStop(1,'#101d31');ctx.fillStyle=g;ctx.fillRect(0,0,420,747);
+ // skyline
+ for(let i=0;i<12;i++){let x=i*38-8,h=75+(i*37%100);ctx.fillStyle=i%2?'#294764':'#233f5b';ctx.fillRect(x,180-h,31,h);for(let yy=190-h;yy<175;yy+=17)for(let xx=x+7;xx<x+27;xx+=12){ctx.fillStyle='#ffd16666';ctx.fillRect(xx,yy,4,6)}}
+ // road
+ ctx.fillStyle='#303b4c';ctx.fillRect(48,0,324,747);
+ ctx.fillStyle='#e6e8e8';ctx.fillRect(45,0,4,747);ctx.fillRect(371,0,4,747);
+ ctx.fillStyle='#ffffff55';
+ for(let y=-60+(frame*speed*.65)%90;y<747;y+=90){ctx.fillRect(155,y,5,42);ctx.fillRect(260,y,5,42)}
+ // sidewalks
+ ctx.fillStyle='#71818d';ctx.fillRect(0,0,44,747);ctx.fillRect(376,0,44,747);
+ ctx.fillStyle='#a6b4b8';for(let y=0;y<747;y+=45){ctx.fillRect(0,y,44,2);ctx.fillRect(376,y,44,2)}
+}
+function reset(){score=0;lane=1;objects=[];spawn=0;speed=3.7;frame=0;playerY=610;updateHud()}
+function updateHud(){$('score').textContent=score;$('coins').textContent=coins;$('best').textContent=best;if($('garageCoins'))$('garageCoins').textContent=coins}
+function move(d){if(!running)return;lane=Math.max(0,Math.min(2,lane+d))}
+function addObject(){let l=Math.floor(Math.random()*3);objects.push({lane:l,y:-60,type:Math.random()<.34?'coin':'car',color:['#ff6b6b','#9b8cff','#f4a261','#63c7a5'][Math.floor(Math.random()*4)]})}
+function hit(a,b){return Math.abs(a.x-b.x)<(31+upgrades.handling*2)&&Math.abs(a.y-b.y)<(48+upgrades.handling*2)}
+function end(){running=false;best=Math.max(best,score);localStorage.setItem('cr_best',best);localStorage.setItem('cr_coins',coins);updateHud();$('heading').textContent='TRAFFIC JAM!';$('message').innerHTML=`You scored <b>${score}</b> points and collected <b>${coins}</b> coins.<br>Best score: ${best}. Most runs are designed to last around 1–2 minutes as traffic gradually speeds up. Ready for another run?`;$('start').textContent='PLAY AGAIN';$('overlay').style.display='flex'}
+function loop(t){
+ if(!running)return;let dt=Math.min(2,(t-last)/16.67||1);last=t;frame+=dt;score+=Math.floor(dt*(.35+upgrades.engine*.08));speed=Math.min(6.6,3.7+score/650);
+ background();spawn+=dt;if(spawn>Math.max(25,58-score/25)){addObject();spawn=0}
+ for(let i=objects.length-1;i>=0;i--){let o=objects[i];o.y+=speed*dt*1.2;let x=lanes[o.lane];if(o.type==='coin'){drawCoin(x,o.y);if(hit({x,y:playerY},{x,y:o.y})){coins+=1+upgrades.bonus;localStorage.setItem('cr_coins',coins);objects.splice(i,1);$('coins').textContent=coins;showToast('+'+(1+upgrades.bonus)+' coins!')}}else{drawCar(x,o.y,o.color);if(hit({x,y:playerY},{x,y:o.y})){end();return}}if(o.y>800)objects.splice(i,1)}
+ drawCar(lanes[lane],playerY,rides[selectedRide].color,true);
+ if(frame%10<1)updateHud();
+ raf=requestAnimationFrame(loop)
+}
+function showToast(s){$('toast').textContent=s;$('toast').style.opacity=1;setTimeout(()=>$('toast').style.opacity=0,450)}
+function renderGarage(){
+ $('garageCoins').textContent=coins;
+ $('garageGrid').innerHTML='';
+ rides.forEach((r,i)=>{
+  const owned=unlocked.includes(i),chosen=selectedRide===i;
+  const card=document.createElement('div');card.className='carCard';
+  const preview=document.createElement('div');preview.className='carPreview';preview.textContent=r.emoji;
+  const title=document.createElement('b');title.textContent=r.name;
+  const cost=document.createElement('div');cost.style.cssText='font-size:12px;color:#aebbd2;margin-top:4px';cost.textContent=owned?'Unlocked':'🪙 '+r.cost+' coins';
+  const btn=document.createElement('button');btn.textContent=chosen?'SELECTED':owned?'SELECT':'BUY';
+  btn.disabled=chosen||(!owned&&coins<r.cost);
+  btn.onclick=()=>{if(!unlocked.includes(i)){coins-=r.cost;unlocked.push(i);localStorage.setItem('cr_coins',coins);localStorage.setItem('cr_unlocked',JSON.stringify(unlocked));}selectedRide=i;localStorage.setItem('cr_ride',i);updateHud();renderGarage();};
+  card.append(preview,title,cost,btn);$('garageGrid').appendChild(card);
+ });
+ $('upgradeGrid').innerHTML='';
+ upgradeInfo.forEach(u=>{
+  const level=upgrades[u.id],cost=u.base*(level+1);
+  const card=document.createElement('div');card.className='carCard';
+  const preview=document.createElement('div');preview.className='carPreview';preview.textContent=u.emoji;
+  const title=document.createElement('b');title.textContent=u.name+' Lv.'+level;
+  const desc=document.createElement('div');desc.style.cssText='font-size:11px;color:#aebbd2;margin:5px 0';desc.textContent=u.desc;
+  const btn=document.createElement('button');btn.textContent='UPGRADE · 🪙 '+cost;btn.disabled=coins<cost||level>=5;
+  if(level>=5)btn.textContent='MAX LEVEL';
+  btn.onclick=()=>{if(coins>=cost&&level<5){coins-=cost;upgrades[u.id]++;localStorage.setItem('cr_coins',coins);localStorage.setItem('cr_upgrades',JSON.stringify(upgrades));updateHud();renderGarage();}};
+  card.append(preview,title,desc,btn);$('upgradeGrid').appendChild(card);
+ });
+}
+function openGarage(){if(running)return;$('overlay').style.display='none';$('garage').style.display='block';renderGarage()}
+$('shopBtn').addEventListener('click',openGarage);
+$('menuGarage').addEventListener('click',openGarage);
+$('closeGarage').addEventListener('click',()=>{$('garage').style.display='none';$('overlay').style.display='flex';});
+function start(){if($('garage').style.display==='block')$('garage').style.display='none';reset();$('overlay').style.display='none';running=true;last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+$('start').addEventListener('click',start);$('left').addEventListener('pointerdown',e=>{e.preventDefault();move(-1)});$('right').addEventListener('pointerdown',e=>{e.preventDefault();move(1)});
+canvas.addEventListener('pointerdown',e=>{if(!running)return;const r=canvas.getBoundingClientRect();const x=(e.clientX-r.left)/r.width;if(x<.5)move(-1);else move(1)});
+window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if((e.key===' '||e.key==='Enter')&&!running)start()});
+background();drawCar(lanes[1],playerY,rides[selectedRide].color,true);
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body></html>
