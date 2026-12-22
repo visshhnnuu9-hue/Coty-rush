@@ -13,14 +13,16 @@ jobs:
           if [ -d "App" ]; then
             cp -rn App/* app/
           fi
-          INDEX_FILE=$(find . -name "index.html" -type f | head -n 1)
+          INDEX_FILE=$(find . -iname "index.html" -type f -not -path "./app/build/*" | head -n 1)
           if [ -n "$INDEX_FILE" ] && [ "$INDEX_FILE" != "./app/src/main/assets/index.html" ]; then
-            cp "$INDEX_FILE" app/src/main/assets/index.html
+            cp -f "$INDEX_FILE" app/src/main/assets/index.html
           fi
           ls -lh app/src/main/assets/
-          SCHEMA="http://android.com"
+          PART1="http://schemas.android"
+          PART2=".com/apk/res/android"
           cat << EOF > app/src/main/AndroidManifest.xml
-          <manifest xmlns:android="$SCHEMA">
+          <manifest xmlns:android="${PART1}${PART2}">
+              <uses-permission android:name="android.permission.INTERNET"/>
               <application
                   android:allowBackup="true"
                   android:label="City Rush"
@@ -46,6 +48,7 @@ jobs:
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
+          import android.webkit.WebViewClient;
           import android.view.Window;
           import android.view.WindowManager;
 
@@ -63,6 +66,7 @@ jobs:
                   settings.setAllowFileAccess(true);
                   settings.setMediaPlaybackRequiresUserGesture(false);
                   webView.setWebChromeClient(new WebChromeClient());
+                  webView.setWebViewClient(new WebViewClient());
                   setContentView(webView);
                   webView.loadUrl("file:///android_asset/index.html");
               }
@@ -82,7 +86,11 @@ jobs:
         with:
           gradle-version: '8.11.1'
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          gradle assembleDebug --no-daemon --stacktrace
+          echo "=== APK size and contents ==="
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets|classes|AndroidManifest" || true
       - uses: actions/upload-artifact@v4
         with:
           name: CityRush-APK
