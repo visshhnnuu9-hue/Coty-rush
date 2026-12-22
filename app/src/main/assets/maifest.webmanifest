@@ -1,0 +1,19 @@
+{
+  "name": "City Rush",
+  "short_name": "City Rush",
+  "description": "An original arcade traffic-dodging game.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101a2d",
+  "theme_color": "#101a2d",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
