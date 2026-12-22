@@ -86,3 +86,4 @@ jobs:
         with:
           name: CityRush-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+
